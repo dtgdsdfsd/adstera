@@ -3,309 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Panel — ViralHub24 (Supabase)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="supabase-config.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <title>Admin Panel — Upload</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f1020; color: #fff; padding: 24px; }
+    .box { max-width: 680px; margin: auto; background: #191a2e; padding: 24px; border-radius: 12px; }
+    .field { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-weight: bold; }
+    input[type="text"], select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #111222; color: #fff; }
+    button { background: #ff1e7a; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; width: 100%; }
+    .status { margin-top: 10px; font-size: 13px; color: #ffd166; }
+  </style>
 </head>
-<body class="bg-[#05080F] text-slate-100 min-h-screen p-4 sm:p-6">
-  <div id="loginScreen" class="min-h-[80vh] flex items-center justify-center">
-    <form onsubmit="handleLogin(event)" class="w-full max-w-sm bg-[#0B1120] border border-[#FF007F]/50 rounded-2xl p-6 space-y-4">
-      <div class="text-center space-y-1">
-        <div class="w-12 h-12 mx-auto rounded-xl bg-gradient-to-br from-[#FF007F] to-[#00A8E8] flex items-center justify-center"><i class="fa-solid fa-lock text-white text-lg"></i></div>
-        <h1 class="text-lg font-extrabold pt-1">Admin Login</h1>
+<body>
+  <div class="box">
+    <h2>Add Post / Video</h2>
+    <form id="postForm">
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" placeholder="office boss" required />
       </div>
-      <input id="loginPassword" type="password" required placeholder="Password" class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm outline-none" />
-      <p id="loginError" class="hidden text-xs text-red-400 text-center font-semibold">Wrong password! Try again.</p>
-      <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-bold bg-[#FF007F] text-white">Login</button>
+
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category">
+          <option value="Hot">Hot</option>
+          <option value="Trending">Trending</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="duration">Duration</label>
+        <input id="duration" type="text" placeholder="15.05" />
+      </div>
+
+      <div class="field">
+        <label for="thumbFile">Thumbnail Picture (Browse File only)</label>
+        <input id="thumbFile" type="file" accept="image/*" required />
+        <div id="thumbStatus" class="status">No thumbnail selected</div>
+      </div>
+
+      <div class="field">
+        <label for="videoFile">Video File (Optional — Browse File)</label>
+        <input id="videoFile" type="file" accept="video/*" />
+        <div id="videoStatus" class="status">No video selected</div>
+      </div>
+
+      <button type="submit" id="saveBtn">Save Post to Supabase</button>
+      <div id="formStatus" class="status"></div>
     </form>
   </div>
 
-  <div id="adminApp" class="hidden max-w-5xl mx-auto space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
-      <h1 class="text-xl font-extrabold text-[#FF007F]"><i class="fa-solid fa-database mr-2"></i>Supabase Admin</h1>
-      <div class="flex items-center gap-2">
-        <a href="index.html" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-[#00A8E8] text-white">← Back to Site</a>
-        <button onclick="logout()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-red-600/20 text-red-400 border border-red-500/40">Logout</button>
-      </div>
-    </div>
-
-    <!-- Default / Main Links Settings -->
-    <section class="bg-[#0B1120] border border-[#00A8E8]/40 rounded-xl p-4 space-y-3">
-      <h2 class="font-bold text-sm text-[#38BDF8]"><i class="fa-solid fa-link mr-1.5"></i>Default Main Links & Settings (Used when post links are empty)</h2>
-      <form onsubmit="saveSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1">Brand Name</label>
-          <input id="sBrand" placeholder="Brand Name" class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1">Videos per page</label>
-          <input id="sPerPage" type="number" min="4" max="60" placeholder="12" class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div class="sm:col-span-2">
-          <label class="text-[11px] text-slate-400 block mb-1">Default Official Telegram URL</label>
-          <input id="sTelegram" placeholder="https://t.me/..." class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1">Default ভিডিও দেখুন (Direct Link)</label>
-          <input id="sDirect" placeholder="https://..." class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1">Default Open Video Link</label>
-          <input id="sOpen" placeholder="https://..." class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1">Default কিভাবে ভিডিও দেখবেন Link</label>
-          <input id="sHowTo" placeholder="https://t.me/HowToWatchVideo1" class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1">Default Play Button / Video Click Link</label>
-          <input id="sVideoClick" placeholder="https://..." class="w-full bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <button class="sm:col-span-2 py-2.5 rounded-lg text-sm font-bold bg-[#00A8E8] text-white">Save Default Settings to Supabase</button>
-      </form>
-    </section>
-
-    <!-- Categories -->
-    <section class="bg-[#0B1120] border border-white/10 rounded-xl p-4 space-y-3">
-      <h2 class="font-bold text-sm text-[#38BDF8]">Categories</h2>
-      <form onsubmit="addCategory(event)" class="flex gap-2">
-        <input id="catInput" required placeholder="New category name" class="flex-1 bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        <button class="px-4 py-2 rounded-lg text-sm font-bold bg-[#00A8E8] text-white">Add</button>
-      </form>
-      <div id="catList" class="flex flex-wrap gap-2"></div>
-    </section>
-
-    <!-- Add Video / Post -->
-    <section class="bg-[#0B1120] border border-white/10 rounded-xl p-4 space-y-4">
-      <h2 class="font-bold text-sm text-[#FF007F]">Add Post / Video (Leave Title, Views, or Links empty for auto/default)</h2>
-      <form onsubmit="saveVideo(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <input id="vTitle" placeholder="Title (empty = auto random viral title)" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        <select id="vCategory" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm"></select>
-        <input id="vDuration" placeholder="Duration (e.g. 07:20)" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        <input id="vViews" placeholder="Views (empty = random views)" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-
-        <div class="sm:col-span-2 bg-[#05080F] border border-white/10 rounded-lg p-3 space-y-2">
-          <label class="text-xs font-semibold text-[#38BDF8] block">Thumbnail Picture (URL or Upload to Supabase)</label>
-          <input id="vThumb" required placeholder="Thumbnail URL (auto-filled on upload)" class="w-full bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-          <input type="file" accept="image/*" onchange="uploadBucket(event,'image')" class="text-xs text-slate-300" />
-          <span id="thumbStatus" class="text-xs text-slate-400"></span>
-        </div>
-
-        <div class="sm:col-span-2 bg-[#05080F] border border-white/10 rounded-lg p-3 space-y-2">
-          <label class="text-xs font-semibold text-[#FF007F] block">Video File (Optional — if empty, thumbnail image is shown with Play button)</label>
-          <input id="vUrl" placeholder="Video MP4 URL (auto-filled on upload)" class="w-full bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-          <input type="file" accept="video/*" onchange="uploadBucket(event,'video')" class="text-xs text-slate-300" />
-          <span id="videoStatus" class="text-xs text-slate-400"></span>
-        </div>
-
-        <!-- Per-post optional link overrides -->
-        <div class="sm:col-span-2 bg-[#05080F] border border-white/10 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <p class="sm:col-span-2 text-xs font-bold text-slate-300">Post-Specific Links (Optional — leave blank to use Default Links)</p>
-          <input id="vTelegram" placeholder="Official Telegram Link (optional)" class="bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-xs" />
-          <input id="vDirect" placeholder="ভিডিও দেখুন Direct Link (optional)" class="bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-xs" />
-          <input id="vOpen" placeholder="Open Video Link (optional)" class="bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-xs" />
-          <input id="vHowTo" placeholder="কিভাবে ভিডিও দেখবেন Link (optional)" class="bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-xs" />
-          <input id="vClickLink" placeholder="Play Button / Video Click Link (optional)" class="sm:col-span-2 bg-[#0B1120] border border-white/15 rounded-lg px-3 py-2 text-xs" />
-        </div>
-
-        <label class="flex items-center gap-2 text-xs text-slate-300"><input id="vTrending" type="checkbox" class="accent-[#FF007F]" /> Mark as Trending</label>
-        <button class="py-2.5 rounded-lg text-sm font-bold bg-[#FF007F] text-white">Save Post to Supabase</button>
-      </form>
-      <div id="videoList" class="space-y-2 max-h-80 overflow-y-auto"></div>
-    </section>
-
-    <!-- Change Admin Password -->
-    <section class="bg-[#0B1120] border border-[#FF007F]/40 rounded-xl p-4 space-y-3">
-      <h2 class="font-bold text-sm text-[#FF007F]">Change Admin Password</h2>
-      <form onsubmit="changePassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <input id="cpCurrent" type="password" required placeholder="Current Password" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        <input id="cpNew" type="password" required placeholder="New Password" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        <input id="cpConfirm" type="password" required placeholder="Confirm New Password" class="bg-[#05080F] border border-white/15 rounded-lg px-3 py-2 text-sm" />
-        <button class="sm:col-span-3 py-2.5 rounded-lg text-sm font-bold bg-[#FF007F] text-white">Update Password</button>
-      </form>
-      <p id="cpMsg" class="text-xs font-semibold hidden"></p>
-    </section>
-  </div>
-
   <script>
-    const SB = window.SUPABASE_CONFIG || {};
-    const SESSION_KEY = 'vh24_admin_logged_in';
-    const AUTO_TITLES = [
-      'Exclusive Trending Clip — Must Watch Full Video',
-      'Viral Midnight Highlight Reel (HD)',
-      'New Hot Update — Full Clip Inside',
-      'Top Trending Desi Viral Moment',
-      'Fresh Exclusive Upload — Watch Now'
-    ];
+    const BUCKET = "media";
+    const TABLE = "posts"; // আপনার Supabase টেবিলের নাম অনুযায়ী বদলে নেবেন
 
-    let db = {
-      settings: {
-        brand_name: 'ViralHub24',
-        telegram_link: 'https://t.me/+ZS2tJdtjyMEyMTI1',
-        direct_link: 'https://example.com/direct',
-        open_video_link: 'https://example.com/open',
-        how_to_watch_link: 'https://t.me/HowToWatchVideo1',
-        video_click_link: 'https://example.com/direct',
-        admin_password: 'Ronyvai08',
-        per_page: 12
-      },
-      categories: ['Home','Hot','New','Trending','Desi Videos','Hot Videos','New Videos','Premium','All'],
-      videos: []
-    };
+    const thumbInput = document.getElementById("thumbFile");
+    const videoInput = document.getElementById("videoFile");
+    const thumbStatus = document.getElementById("thumbStatus");
+    const videoStatus = document.getElementById("videoStatus");
+    const formStatus = document.getElementById("formStatus");
+    const saveBtn = document.getElementById("saveBtn");
 
-    function sbReady() { return SB.url && SB.anonKey && !SB.url.includes('YOUR_PROJECT_REF'); }
+    thumbInput.addEventListener("change", () => {
+      thumbStatus.textContent = thumbInput.files[0] ? thumbInput.files[0].name : "No thumbnail selected";
+    });
 
-    async function sbReq(path, method='GET', body=null) {
-      const headers = { apikey: SB.anonKey, Authorization: `Bearer ${SB.anonKey}` };
-      if (body) { headers['Content-Type']='application/json'; headers.Prefer='resolution=merge-duplicates,return=representation'; }
-      const res = await fetch(`${SB.url}/rest/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : null });
-      if (!res.ok) throw new Error(await res.text());
-      return method === 'DELETE' ? [] : res.json();
+    videoInput.addEventListener("change", () => {
+      videoStatus.textContent = videoInput.files[0] ? videoInput.files[0].name : "No video selected";
+    });
+
+    async function uploadToBucket(file, folder) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${folder}/${Date.now()}-${safeName}`;
+      const { error } = await supabaseClient.storage.from(BUCKET).upload(path, file, { upsert: false });
+      if (error) throw error;
+      const { data } = supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+      return data.publicUrl;
     }
 
-    async function loadRemote() {
-      if (!sbReady()) return;
-      const [sRows, cRows, vRows] = await Promise.all([
-        sbReq('settings?id=eq.1&select=*'),
-        sbReq('categories?select=name&order=sort_order.asc,id.asc'),
-        sbReq('videos?select=*&order=created_at.desc')
-      ]);
-      if (sRows[0]) db.settings = { ...db.settings, ...sRows[0] };
-      if (cRows.length) db.categories = cRows.map(r => r.name);
-      db.videos = vRows;
-    }
-
-    async function handleLogin(e) {
+    document.getElementById("postForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      await loadRemote().catch(()=>{});
-      if (loginPassword.value === (db.settings.admin_password || 'Ronyvai08')) {
-        sessionStorage.setItem(SESSION_KEY, '1');
-        loginScreen.classList.add('hidden'); adminApp.classList.remove('hidden');
-        render();
-      } else {
-        loginError.classList.remove('hidden');
+      saveBtn.disabled = true;
+      formStatus.textContent = "Uploading files...";
+
+      try {
+        const thumbFile = thumbInput.files[0];
+        if (!thumbFile) throw new Error("Please choose a thumbnail image.");
+
+        const thumbnailUrl = await uploadToBucket(thumbFile, "thumbnails");
+        let videoUrl = null;
+
+        if (videoInput.files[0]) {
+          videoUrl = await uploadToBucket(videoInput.files[0], "videos");
+        }
+
+        const payload = {
+          title: document.getElementById("title").value.trim(),
+          category: document.getElementById("category").value,
+          duration: document.getElementById("duration").value.trim(),
+          thumbnail_url: thumbnailUrl,
+          video_url: videoUrl
+        };
+
+        const { error } = await supabaseClient.from(TABLE).insert([payload]);
+        if (error) throw error;
+
+        formStatus.textContent = "Saved to Supabase successfully!";
+        e.target.reset();
+        thumbStatus.textContent = "No thumbnail selected";
+        videoStatus.textContent = "No video selected";
+      } catch (err) {
+        formStatus.textContent = "Error: " + err.message;
+      } finally {
+        saveBtn.disabled = false;
       }
-    }
-
-    function logout() {
-      sessionStorage.removeItem(SESSION_KEY);
-      adminApp.classList.add('hidden');
-      loginScreen.classList.remove('hidden');
-    }
-
-    async function uploadBucket(ev, type) {
-      const file = ev.target.files[0]; if (!file || !sbReady()) return;
-      const st = type === 'image' ? thumbStatus : videoStatus;
-      const inp = type === 'image' ? vThumb : vUrl;
-      st.textContent = 'Uploading to Supabase Storage...';
-      const path = `${type}s/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
-      const res = await fetch(`${SB.url}/storage/v1/object/${SB.bucket || 'media'}/${path}`, {
-        method:'POST',
-        headers:{ apikey:SB.anonKey, Authorization:`Bearer ${SB.anonKey}`, 'Content-Type':file.type || 'application/octet-stream', 'x-upsert':'true' },
-        body:file
-      });
-      if (!res.ok) { st.textContent = 'Upload failed (check if public "media" bucket exists)'; return; }
-      inp.value = `${SB.url}/storage/v1/object/public/${SB.bucket || 'media'}/${path}`;
-      st.textContent = 'Uploaded!';
-    }
-
-    function render() {
-      vCategory.innerHTML = db.categories.filter(c=>c!=='Home').map(c=>`<option>${c}</option>`).join('');
-      catList.innerHTML = db.categories.map(c=>`<span class="px-3 py-1 rounded-full text-xs bg-[#05080F] border border-white/15 flex items-center gap-2">${c} ${c!=='Home'?`<button onclick="delCat('${c.replace(/'/g,"\'")}')" class="text-red-400">×</button>`:''}</span>`).join('');
-      videoList.innerHTML = db.videos.map(v=>`<div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#05080F] border border-white/10"><span class="text-xs font-semibold truncate">${v.title} <span class="text-slate-400">(${v.category} • ${v.views})</span></span><button onclick="delVideo('${v.id}')" class="px-2.5 py-1 rounded bg-red-600/20 text-red-400 text-xs font-bold">Remove</button></div>`).join('');
-      sBrand.value = db.settings.brand_name || '';
-      sPerPage.value = db.settings.per_page || 12;
-      sTelegram.value = db.settings.telegram_link || '';
-      sDirect.value = db.settings.direct_link || '';
-      sOpen.value = db.settings.open_video_link || '';
-      sHowTo.value = db.settings.how_to_watch_link || '';
-      sVideoClick.value = db.settings.video_click_link || '';
-    }
-
-    async function addCategory(e) {
-      e.preventDefault();
-      const name = catInput.value.trim(); if (!name) return;
-      if (sbReady()) await sbReq('categories','POST',{ name, sort_order:99 });
-      catInput.value=''; await loadRemote(); render();
-    }
-    async function delCat(name) {
-      if (sbReady()) await sbReq(`categories?name=eq.${encodeURIComponent(name)}`,'DELETE');
-      await loadRemote(); render();
-    }
-
-    function randomViews() {
-      const n = (Math.random() * 42 + 1.1).toFixed(1);
-      return `${n}K`;
-    }
-
-    async function saveVideo(e) {
-      e.preventDefault();
-      const rawTitle = vTitle.value.trim();
-      const title = rawTitle || AUTO_TITLES[Math.floor(Math.random() * AUTO_TITLES.length)];
-      const views = vViews.value.trim() || randomViews();
-      const v = {
-        id: 'v' + Date.now(),
-        title,
-        category: vCategory.value,
-        duration: vDuration.value.trim() || '05:00',
-        views,
-        thumbnail: vThumb.value.trim(),
-        video_url: vUrl.value.trim(),
-        telegram_link: vTelegram.value.trim(),
-        direct_link: vDirect.value.trim(),
-        open_video_link: vOpen.value.trim(),
-        how_to_watch_link: vHowTo.value.trim(),
-        video_click_link: vClickLink.value.trim(),
-        is_trending: (vTrending.checked || vCategory.value === 'Trending') ? 1 : 0
-      };
-      if (sbReady()) await sbReq('videos','POST',v);
-      e.target.reset();
-      thumbStatus.textContent = '';
-      videoStatus.textContent = '';
-      await loadRemote(); render();
-      alert('Post saved to Supabase!');
-    }
-
-    async function delVideo(id) {
-      if (sbReady()) await sbReq(`videos?id=eq.${encodeURIComponent(id)}`,'DELETE');
-      await loadRemote(); render();
-    }
-
-    async function saveSettings(e) {
-      e.preventDefault();
-      const payload = {
-        id: 1,
-        brand_name: sBrand.value.trim() || 'ViralHub24',
-        per_page: parseInt(sPerPage.value, 10) || 12,
-        telegram_link: sTelegram.value.trim(),
-        direct_link: sDirect.value.trim(),
-        open_video_link: sOpen.value.trim(),
-        how_to_watch_link: sHowTo.value.trim(),
-        video_click_link: sVideoClick.value.trim()
-      };
-      if (sbReady()) await sbReq('settings','POST',payload);
-      await loadRemote();
-      alert('Default settings saved to Supabase!');
-    }
-
-    async function changePassword(e) {
-      e.preventDefault();
-      cpMsg.classList.remove('hidden','text-red-400','text-green-400');
-      if (cpCurrent.value !== (db.settings.admin_password||'Ronyvai08')) {
-        cpMsg.textContent='Current password is incorrect.'; cpMsg.classList.add('text-red-400'); return;
-      }
-      if (cpNew.value.trim().length < 4 || cpNew.value.trim() !== cpConfirm.value.trim()) {
-        cpMsg.textContent='Check new password match/length.'; cpMsg.classList.add('text-red-400'); return;
-      }
-      if (sbReady()) await sbReq('settings?id=eq.1','PATCH',{ admin_password:cpNew.value.trim() });
-      db.settings.admin_password = cpNew.value.trim();
-      cpMsg.textContent='Password updated!'; cpMsg.classList.add('text-green-400'); e.target.reset();
-    }
-
-    if (sessionStorage.getItem(SESSION_KEY) === '1') {
-      loadRemote().then(()=>{ loginScreen.classList.add('hidden'); adminApp.classList.remove('hidden'); render(); });
-    }
+    });
   </script>
 </body>
 </html>
