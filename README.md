@@ -1,13 +1,13 @@
-# ViralHub24 — Supabase Edition (v5)
+# ViralHub24 — Supabase Edition
 
 ## Files Included
-- `index.html` — Main video portal (Supabase-connected, shows your exact image/video with Play icon overlay that opens the configured click link, plus Official Telegram, ভিডিও দেখুন, Open Video, and কিভাবে ভিডিও দেখবেন buttons)
-- `admin.html` — Admin Panel (Default main links, per-post link overrides, auto random title/views if left blank, Supabase Storage upload, password change)
-- `supabase-config.js` — Pre-filled with your Supabase Project URL and Publishable key
-- `supabase.sql` — Run this in Supabase Dashboard -> SQL Editor
+- `index.html` — Video portal frontend (reads from Supabase with localStorage fallback)
+- `admin.html` — Admin panel (Thumbnail **Browse File Only**, optional MP4 upload, Categories, Links & Pagination)
+- `supabase-config.js` — Put your Supabase Project URL and Anon Key here
+- `supabase.sql` — Run once in Supabase SQL Editor to create tables & default categories/settings
 
-## Setup
-1. Open Supabase Dashboard -> **SQL Editor**, paste `supabase.sql`, and click **Run**.
-2. (Optional) In Supabase **Storage**, create a **Public** bucket named `media` for direct image/video uploads from `admin.html`.
-3. Upload `index.html`, `admin.html`, and `supabase-config.js` to your GitHub Pages repository root.
-4. Open `admin.html`, login with default password `Ronyvai08`, and configure your default links!
+## Setup Steps
+1. Open **Supabase Dashboard** -> **SQL Editor** -> paste & run `supabase.sql`.
+2. Open **Supabase Dashboard** -> **Storage** -> create a **Public** bucket named `media`.
+3. Open **supabase-config.js** and replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_ANON_KEY`.
+4. Upload all files to your GitHub Pages / Netlify / Cloudflare Pages repo.

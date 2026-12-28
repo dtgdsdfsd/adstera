@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViralHub24</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+</head>
+<body class="bg-[#05080F] text-slate-100 min-h-screen">
+  <header class="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <a href="index.html" id="brandLogo" class="text-xl font-extrabold text-[#FF007F] tracking-tight">ViralHub24</a>
+      <div class="flex items-center gap-2">
+        <a id="headerTgBtn" href="https://t.me/+ZS2tJdtjyMEyMTI1" target="_blank" rel="noopener"
+           class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#00A8E8] text-white flex items-center gap-1.5">
+          <i class="fa-brands fa-telegram"></i> Join Telegram
+        </a>
+        <a href="admin.html" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20">Admin</a>
+      </div>
+    </div>
+    <nav id="catNav" class="max-w-7xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto"></nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    <div id="emptyState" class="hidden text-center py-16 text-slate-400 text-sm">
+      No videos found in this category yet. Upload from <a href="admin.html" class="text-[#FF007F] underline">Admin Panel</a>.
+    </div>
+    <div id="pagination" class="flex justify-center gap-2 pt-2"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'vh24_sql_fallback_v1';
+    let state = {
+      settings: { brand_name: 'ViralHub24', per_page: 12, telegram_link: 'https://t.me/+ZS2tJdtjyMEyMTI1' },
+      categories: ['Home', 'Hot', 'New', 'Trending', 'Desi Videos', 'Hot Videos', 'New Videos', 'Premium', 'All'],
+      videos: [],
+      activeCat: 'Home',
+      page: 1
+    };
+
+    async function init() {
+      const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (local) {
+        if (local.settings) state.settings = local.settings;
+        if (local.categories) state.categories = local.categories;
+        if (local.videos) state.videos = local.videos;
+      }
+
+      if (supabaseClient) {
+        try {
+          const [{ data: s }, { data: c }, { data: v }] = await Promise.all([
+            supabaseClient.from('settings').select('*').eq('id', 1).maybeSingle(),
+            supabaseClient.from('categories').select('name').order('id', { ascending: true }),
+            supabaseClient.from('videos').select('*').order('created_at', { ascending: false })
+          ]);
+          if (s) state.settings = s;
+          if (c && c.length) state.categories = c.map(x => x.name);
+          if (v) state.videos = v;
+        } catch (_) {}
+      }
+
+      document.title = state.settings.brand_name || 'ViralHub24';
+      document.getElementById('brandLogo').textContent = state.settings.brand_name || 'ViralHub24';
+      if (state.settings.telegram_link) {
+        document.getElementById('headerTgBtn').href = state.settings.telegram_link;
+      }
+      renderCats();
+      renderVideos();
+    }
+
+    function renderCats() {
+      document.getElementById('catNav').innerHTML = state.categories.map(c => `
+        <button onclick="selectCat('${c.replace(/'/g, "\'")}')"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${
+            state.activeCat === c
+              ? 'bg-[#FF007F] border-[#FF007F] text-white'
+              : 'bg-[#0B1120] border-white/10 text-slate-300 hover:border-white/30'
+          }">${c}</button>
+      `).join('');
+    }
+
+    function selectCat(cat) {
+      state.activeCat = cat;
+      state.page = 1;
+      renderCats();
+      renderVideos();
+    }
+
+    function renderVideos() {
+      let list = state.videos;
+      if (state.activeCat === 'Trending') {
+        list = list.filter(v => v.is_trending);
+      } else if (state.activeCat !== 'Home' && state.activeCat !== 'All') {
+        list = list.filter(v => v.category === state.activeCat);
+      }
+
+      const perPage = parseInt(state.settings.per_page, 10) || 12;
+      const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+      const slice = list.slice((state.page - 1) * perPage, state.page * perPage);
+
+      const grid = document.getElementById('videoGrid');
+      const empty = document.getElementById('emptyState');
+
+      if (!slice.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        grid.innerHTML = slice.map(v => {
+          const watchUrl = v.direct_link || v.play_click_link || v.open_video_link || state.settings.direct_link || state.settings.open_video_link || v.video_url || '#';
+          const tgUrl = v.telegram_link || state.settings.telegram_link || '#';
+          return `
+            <article class="bg-[#0B1120] border border-white/10 rounded-xl overflow-hidden flex flex-col">
+              <a href="${watchUrl}" target="_blank" rel="noopener" class="relative block aspect-video bg-black group">
+                <img src="${v.thumbnail}" alt="${v.title}" class="w-full h-full object-cover group-hover:opacity-90 transition" />
+                <span class="absolute inset-0 flex items-center justify-center">
+                  <span class="w-11 h-11 rounded-full bg-[#FF007F]/90 flex items-center justify-center text-white shadow-lg">
+                    <i class="fa-solid fa-play ml-0.5"></i>
+                  </span>
+                </span>
+                <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold">${v.duration || '05:00'}</span>
+              </a>
+              <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 class="text-sm font-bold line-clamp-2">${v.title}</h3>
+                  <div class="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>${v.category}</span>
+                    <span><i class="fa-regular fa-eye mr-1"></i>${v.views || '1.0K'}</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                  <a href="${watchUrl}" target="_blank" rel="noopener" class="py-1.5 rounded-lg bg-[#FF007F] text-white text-[11px] font-bold text-center">ভিডিও দেখুন</a>
+                  <a href="${tgUrl}" target="_blank" rel="noopener" class="py-1.5 rounded-lg bg-[#00A8E8] text-white text-[11px] font-bold text-center">Telegram</a>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      const pag = document.getElementById('pagination');
+      pag.innerHTML = totalPages > 1
+        ? Array.from({ length: totalPages }, (_, i) => i + 1).map(p => `
+            <button onclick="state.page=${p};renderVideos();"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold ${p === state.page ? 'bg-[#FF007F] text-white' : 'bg-[#0B1120] border border-white/10 text-slate-300'}">${p}</button>
+          `).join('')
+        : '';
+    }
+
+    init();
+  </script>
+</body>
+</html>
