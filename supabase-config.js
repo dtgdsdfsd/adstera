@@ -1,7 +1,7 @@
 // Put your Supabase Project URL and Anon Key here
 // Dashboard -> Project Settings -> API
-const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://ddglmhwvtjwnentdxjsr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Pb_9cIL3aYlN1Zynf6zT1g_XFRooovl";
 const SUPABASE_BUCKET = "media";
 
 const supabaseClient =
